@@ -177,8 +177,33 @@
     }
 
     .moyu-days {
+      flex-shrink: 0;
       color: #6a4eb8;
       font-weight: bold;
+    }
+
+    .moyu-today {
+      margin-bottom: 10px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-weight: bold;
+      color: #fff;
+      background: linear-gradient(135deg, #8cb5ff, #a68cff);
+    }
+
+    .moyu-today.work {
+      background: linear-gradient(135deg, #ffb38c, #ff8cb5);
+    }
+
+    .moyu-item.ongoing {
+      border-color: rgba(166, 140, 255, 0.8);
+      background: rgba(230, 222, 255, 0.7);
+    }
+
+    .moyu-sub {
+      margin-top: 2px;
+      font-size: 12px;
+      color: #7a6fa8;
     }
 
     .anime-item {
@@ -265,11 +290,15 @@
       <div class="card">
         <div class="tab">🐟 摸鱼日历</div>
         <div class="content">
+          {{if report.moyu.today}}<div class="moyu-today {{report.moyu.today.status}}">{{report.moyu.today.text}}</div>{{/if}}
           {{if report.moyu.items.length}}
           {{each report.moyu.items item}}
-          <div class="moyu-item">
-            <span class="moyu-name">{{if item.days === 0}}{{item.name}} {{if item.isOffDay}}假期{{else}}调休补班{{/if}}就是今天！{{else}}距离 {{item.name}} {{if item.isOffDay}}假期{{else}}调休补班{{/if}} 还有{{/if}}</span>
-            {{if item.days > 0}}<span class="moyu-days">{{item.days}} 天</span>{{/if}}
+          <div class="moyu-item{{if item.ongoing}} ongoing{{/if}}">
+            <div>
+              <div class="moyu-name">{{item.name}} · 休 {{item.length}} 天</div>
+              <div class="moyu-sub">{{item.range}}{{if item.makeup}} · 补班 {{item.makeup}}{{/if}}</div>
+            </div>
+            <span class="moyu-days">{{item.countText}}</span>
           </div>
           {{/each}}
           {{else}}

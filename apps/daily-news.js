@@ -204,78 +204,152 @@ function parseNews (json, sourceUrl) {
   }
 }
 
+const MOYU_LIMIT = 5
+const holidayMemory = new Map()
+
+/**
+ * 摸鱼日历
+ * - 数据按年缓存：进程内存 → Redis → 远程源，命中即返回，不再每次都请求网络
+ * - 只拉今年；今年剩余假期不足时才补拉明年（不再无意义地请求去年）
+ * - 同一节日的连续放假日合并为一段，调休补班日挂到对应节日下
+ */
 async function buildMoyuCalendar (date = new Date()) {
-  const start = startOfDay(date)
-  const year = start.getFullYear()
-  const holidayDays = await fetchHolidayDays(year)
-  const items = holidayDays
-    .map(item => {
-      const days = diffDays(start, item.date)
-      const kind = item.isOffDay ? '假期' : '调休补班'
-      return {
-        name: item.name,
-        date: getDateKey(item.date),
-        days,
-        isOffDay: item.isOffDay,
-        text: days === 0
-          ? `今天是 ${item.name} ${kind}`
-          : `距离 ${item.name} ${kind}还有 ${days} 天`
-      }
-    })
-    .filter(item => item.days >= 0)
-    .sort((a, b) => a.days - b.days)
-    .slice(0, 6)
+  const today = startOfDay(date)
+  const year = today.getFullYear()
 
-  return { items }
-}
-
-async function fetchHolidayDays (year) {
-  const years = [year - 1, year, year + 1]
-  const settled = await Promise.allSettled(years.map(fetchHolidayYear))
-  const days = settled.flatMap(item => item.status === 'fulfilled' ? item.value : [])
+  let days = await getHolidayYear(year)
+  let holidays = groupHolidays(days).filter(item => item.end >= today)
+  if (holidays.length < MOYU_LIMIT) {
+    days = days.concat(await getHolidayYear(year + 1))
+    holidays = groupHolidays(days).filter(item => item.end >= today)
+  }
   if (!days.length) throw new Error('节假日数据为空')
-  return [...new Map(days.map(item => [`${item.name}:${getDateKey(item.date)}:${item.isOffDay}`, item])).values()]
+
+  const dayMap = new Map(days.map(item => [getDateKey(item.date), item]))
+  const items = holidays.slice(0, MOYU_LIMIT).map(item => {
+    const until = diffDays(today, item.start)
+    const ongoing = until <= 0
+    const makeup = item.makeup.filter(d => d >= today).map(formatMonthDay)
+    return {
+      name: item.name,
+      range: item.length > 1 ? `${formatMonthDay(item.start)} - ${formatMonthDay(item.end)}` : formatMonthDay(item.start),
+      length: item.length,
+      days: until,
+      ongoing,
+      makeup: makeup.join('、'),
+      countText: ongoing ? `还剩 ${diffDays(today, item.end) + 1} 天` : `${until} 天`,
+      text: ongoing
+        ? `${item.name}假期中，还剩 ${diffDays(today, item.end) + 1} 天`
+        : `距离 ${item.name}（${item.length} 天）还有 ${until} 天${makeup.length ? `，补班 ${makeup.join('、')}` : ''}`
+    }
+  })
+
+  return { today: describeToday(today, dayMap), items }
 }
 
-async function fetchHolidayYear (year) {
+function describeToday (today, dayMap) {
+  const info = dayMap.get(getDateKey(today))
+  if (info?.isOffDay) return { status: 'off', text: `今天是${info.name}假期，安心摸鱼吧~` }
+  if (info && !info.isOffDay) return { status: 'work', text: `今天要为${info.name}调休补班，再坚持一下！` }
+  if (isRestDay(today, dayMap)) return { status: 'off', text: '今天是周末，好好休息~' }
+
+  for (let i = 1; i <= 14; i++) {
+    const next = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i)
+    if (isRestDay(next, dayMap)) return { status: 'work', text: i === 1 ? '明天就放假啦，再摸一天鱼~' : `距离下次休息还有 ${i} 天` }
+  }
+  return { status: 'work', text: '今天也要好好摸鱼哦~' }
+}
+
+function isRestDay (date, dayMap) {
+  const info = dayMap.get(getDateKey(date))
+  if (info) return info.isOffDay
+  const week = date.getDay()
+  return week === 0 || week === 6
+}
+
+function groupHolidays (days) {
+  const sorted = [...days].sort((a, b) => a.date - b.date)
+  const groups = []
+  const makeupByName = new Map()
+
+  for (const item of sorted) {
+    if (!item.isOffDay) {
+      if (!makeupByName.has(item.name)) makeupByName.set(item.name, [])
+      makeupByName.get(item.name).push(item.date)
+      continue
+    }
+    const last = groups[groups.length - 1]
+    if (last && last.name === item.name && diffDays(last.end, item.date) === 1) {
+      last.end = item.date
+      last.length++
+    } else {
+      groups.push({ name: item.name, start: item.date, end: item.date, length: 1, makeup: [] })
+    }
+  }
+
+  // 补班日归属到时间上最近的同名假期
+  for (const [name, dates] of makeupByName) {
+    const same = groups.filter(g => g.name === name)
+    for (const d of dates) {
+      const owner = same.reduce((best, g) => !best || Math.abs(diffDays(d, g.start)) < Math.abs(diffDays(d, best.start)) ? g : best, null)
+      owner?.makeup.push(d)
+    }
+  }
+  return groups
+}
+
+async function getHolidayYear (year) {
+  const mem = holidayMemory.get(year)
+  if (mem && mem.expire > Date.now()) return await mem.data
+
   const config = setting.getConfig('config') || {}
+  const ttl = Number(config.dailyReportHolidayCacheTtl) || DEFAULT_HOLIDAY_CACHE_TTL
+  const task = (async () => {
+    const cached = parseHolidayCn(await loadCache(`${HOLIDAY_CACHE_PREFIX}${year}`))
+    if (cached.length) return cached
+    const days = await fetchHolidayYear(year, config)
+    if (days.length) await saveHolidayCache(year, days, ttl)
+    return days
+  })()
+
+  // 先把 Promise 放进内存，避免并发请求重复拉取；空结果只缓存 1 小时，便于明年数据发布后及时拿到
+  holidayMemory.set(year, { data: task, expire: Date.now() + ttl * 1000 })
+  const days = await task.catch(() => [])
+  holidayMemory.set(year, { data: days, expire: Date.now() + (days.length ? ttl : 3600) * 1000 })
+  return days
+}
+
+async function fetchHolidayYear (year, config) {
   const mainUrl = String(config.dailyReportHolidayUrl || DEFAULT_HOLIDAY_URL).trim()
   const fallbackUrls = Array.isArray(config.dailyReportHolidayFallbackUrls)
     ? config.dailyReportHolidayFallbackUrls
     : DEFAULT_HOLIDAY_FALLBACK_URLS
-  const urls = [mainUrl, ...fallbackUrls].map(url => String(url || '').trim().replaceAll('{year}', String(year))).filter(Boolean)
+  const urls = [...new Set([mainUrl, ...fallbackUrls].map(url => String(url || '').trim().replaceAll('{year}', String(year))).filter(Boolean))]
+  const timeout = Number(config.dailyReportHolidayTimeout) || FETCH_TIMEOUT
 
   for (const url of urls) {
     try {
-      const json = await fetchJson(url, Number(config.dailyReportHolidayTimeout) || FETCH_TIMEOUT)
-      const days = parseHolidayCn(json, year)
-      if (days.length) {
-        await saveHolidayCache(year, days, config)
-        return days
-      }
+      const days = parseHolidayCn(await fetchJson(url, timeout, 1))
+      if (days.length) return days
     } catch (err) {
-      logger.warn(`[AQ每日日报] 节假日数据源失败：${url}`)
-      logger.warn(err)
+      logger.warn(`[AQ每日日报] 节假日数据源失败：${url}：${err.message || err}`)
     }
   }
-
-  const cached = await loadCache(`${HOLIDAY_CACHE_PREFIX}${year}`)
-  return parseHolidayCn(cached, year)
+  return []
 }
 
-function parseHolidayCn (json, year) {
+function parseHolidayCn (json) {
   const rawDays = Array.isArray(json) ? json : (Array.isArray(json?.days) ? json.days : [])
   return rawDays.map(item => {
     if (!item || typeof item.name !== 'string' || !item.name.trim() || typeof item.date !== 'string') return null
     const date = parseDate(item.date)
-    if (date.getFullYear() !== year || Number.isNaN(date.getTime()) || typeof item.isOffDay !== 'boolean') return null
+    if (Number.isNaN(date.getTime()) || typeof item.isOffDay !== 'boolean') return null
     return { name: item.name.trim(), date, isOffDay: item.isOffDay }
   }).filter(Boolean)
 }
 
-async function saveHolidayCache (year, days, config) {
+async function saveHolidayCache (year, days, ttl) {
   if (!globalThis.redis) return
-  const ttl = Number(config.dailyReportHolidayCacheTtl) || DEFAULT_HOLIDAY_CACHE_TTL
   try {
     await redis.set(`${HOLIDAY_CACHE_PREFIX}${year}`, JSON.stringify(days.map(item => ({ ...item, date: getDateKey(item.date) }))), { EX: ttl })
   } catch (err) {
@@ -382,9 +456,9 @@ async function fetchHitokoto () {
   return pickBackupHitokoto(new Date())
 }
 
-async function fetchJson (url, timeout = FETCH_TIMEOUT) {
+async function fetchJson (url, timeout = FETCH_TIMEOUT, retries = 3) {
   let lastError
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < retries; attempt++) {
     try {
       const res = await fetch(url, {
         signal: timeoutSignal(timeout),
@@ -398,14 +472,15 @@ async function fetchJson (url, timeout = FETCH_TIMEOUT) {
       const retryable = res.status === 408 || res.status === 425 || res.status === 429 || res.status >= 500
       const retryAfter = Number(res.headers.get('retry-after'))
       lastError = new Error(`HTTP ${res.status}`)
-      if (!retryable || attempt === 2) throw lastError
+      lastError.noRetry = !retryable
+      if (!retryable || attempt === retries - 1) throw lastError
       const delay = Number.isFinite(retryAfter) && retryAfter > 0
         ? Math.min(retryAfter * 1000, 5000)
         : 500 * (attempt + 1)
       await new Promise(resolve => setTimeout(resolve, delay))
     } catch (err) {
       lastError = err
-      if (attempt === 2) throw err
+      if (err.noRetry || attempt === retries - 1) throw err
       await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)))
     }
   }
@@ -456,8 +531,9 @@ function formatReport (report) {
 
   lines.push('')
   lines.push('🐟 摸鱼日历')
+  if (report.moyu?.today?.text) lines.push(report.moyu.today.text)
   if (report.moyu?.items?.length) {
-    report.moyu.items.slice(0, 6).forEach(item => lines.push(`- ${item.text}`))
+    report.moyu.items.forEach(item => lines.push(`- ${item.text}`))
   } else {
     lines.push(report.moyu?.error || '摸鱼日历暂时生成失败')
   }
@@ -510,6 +586,10 @@ function getWeekText (date) {
 function parseDate (str) {
   const [y, m, d] = str.split('-').map(Number)
   return new Date(y, m - 1, d)
+}
+
+function formatMonthDay (date) {
+  return `${date.getMonth() + 1}/${date.getDate()}`
 }
 
 function startOfDay (date) {

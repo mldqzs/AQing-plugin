@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>AQing-plugin</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#72d4ff"/>
+      <stop offset="0.5" stop-color="#8cb5ff"/>
+      <stop offset="1" stop-color="#a68cff"/>
+    </linearGradient>
+    <radialGradient id="gloss" cx="0.25" cy="0.12" r="0.8">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.5"/>
+      <stop offset="0.55" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="depth" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.6" stop-color="#5b3fb8" stop-opacity="0"/>
+      <stop offset="1" stop-color="#5b3fb8" stop-opacity="0.22"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.36" cy="0.32" r="0.8">
+      <stop offset="0" stop-color="#fff8c9"/>
+      <stop offset="0.45" stop-color="#ffd54f"/>
+      <stop offset="1" stop-color="#ffa53d"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0.5" stop-color="#fff2a8" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#fff2a8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cloud" gradientUnits="userSpaceOnUse" x1="0" y1="150" x2="0" y2="420">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#ebe7ff"/>
+    </linearGradient>
+    <filter id="blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <clipPath id="card">
+      <rect x="16" y="16" width="480" height="480" rx="116"/>
+    </clipPath>
+  </defs>
+
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#bg)"/>
+  <g clip-path="url(#card)">
+    <rect x="16" y="16" width="480" height="480" fill="url(#gloss)"/>
+    <rect x="16" y="16" width="480" height="480" fill="url(#depth)"/>
+
+    <path d="M110 102 Q110 128 136 128 Q110 128 110 154 Q110 128 84 128 Q110 128 110 102Z" fill="#fff" opacity="1"/>
+    <path d="M166 69 Q166 82 179 82 Q166 82 166 95 Q166 82 153 82 Q166 82 166 69Z" fill="#fff" opacity="0.85"/>
+    <path d="M72 204 Q72 214 82 214 Q72 214 72 224 Q72 214 62 214 Q72 214 72 204Z" fill="#fff" opacity="0.7"/>
+    <path d="M448 416 Q448 430 462 430 Q448 430 448 444 Q448 430 434 430 Q448 430 448 416Z" fill="#fff" opacity="0.8"/>
+
+    <circle cx="352" cy="192" r="120" fill="url(#glow)"/>
+    <g stroke="#ffe27a" stroke-width="11" stroke-linecap="round">
+      <line x1="352" y1="108" x2="352" y2="86"/>
+      <line x1="394" y1="119.3" x2="401" y2="107.1"/>
+      <line x1="424.7" y1="150" x2="443.8" y2="139"/>
+      <line x1="436" y1="192" x2="450" y2="192"/>
+      <line x1="424.7" y1="234" x2="443.8" y2="245"/>
+      <line x1="394" y1="264.7" x2="401" y2="276.9"/>
+      <line x1="352" y1="276" x2="352" y2="298"/>
+      <line x1="310" y1="264.7" x2="303" y2="276.9"/>
+      <line x1="279.3" y1="234" x2="260.2" y2="245"/>
+      <line x1="268" y1="192" x2="254" y2="192"/>
+      <line x1="279.3" y1="150" x2="260.2" y2="139"/>
+      <line x1="310" y1="119.3" x2="303" y2="107.1"/>
+    </g>
+    <circle cx="352" cy="192" r="68" fill="url(#sun)"/>
+    <circle cx="352" cy="192" r="66" fill="none" stroke="#fff" stroke-opacity="0.45" stroke-width="3"/>
+
+    <g fill="#3d2a8f" stroke="#3d2a8f" opacity="0.28" filter="url(#blur)" transform="translate(0 16)">
+    <circle cx="246" cy="298" r="100" />
+    <circle cx="140" cy="336" r="60" />
+    <circle cx="354" cy="336" r="68" />
+    <rect x="80" y="300" width="342" height="118" rx="36" />
+    <polygon points="174.8,246.3 162.5,164.4 230.7,211.3"  stroke-width="22" stroke-linejoin="round"/>
+    <polygon points="317.2,246.3 329.5,164.4 261.3,211.3"  stroke-width="22" stroke-linejoin="round"/>
+    </g>
+    <g fill="#b8aaf5" stroke="#b8aaf5" stroke-width="8">
+    <circle cx="246" cy="298" r="100" />
+    <circle cx="140" cy="336" r="60" />
+    <circle cx="354" cy="336" r="68" />
+    <rect x="80" y="300" width="342" height="118" rx="36" />
+    <polygon points="174.8,246.3 162.5,164.4 230.7,211.3"  stroke-width="30" stroke-linejoin="round"/>
+    <polygon points="317.2,246.3 329.5,164.4 261.3,211.3"  stroke-width="30" stroke-linejoin="round"/>
+    </g>
+    <g fill="url(#cloud)" stroke="url(#cloud)" stroke-width="0">
+    <circle cx="246" cy="298" r="100" />
+    <circle cx="140" cy="336" r="60" />
+    <circle cx="354" cy="336" r="68" />
+    <rect x="80" y="300" width="342" height="118" rx="36" />
+    <polygon points="174.8,246.3 162.5,164.4 230.7,211.3"  stroke-width="22" stroke-linejoin="round"/>
+    <polygon points="317.2,246.3 329.5,164.4 261.3,211.3"  stroke-width="22" stroke-linejoin="round"/>
+    </g>
+    <polygon points="182.1,234.8 175.9,193.8 210,217.3" fill="#ffb8d6" stroke="#ffb8d6" stroke-width="10" stroke-linejoin="round"/>
+    <polygon points="309.9,234.8 316.1,193.8 282,217.3" fill="#ffb8d6" stroke="#ffb8d6" stroke-width="10" stroke-linejoin="round"/>
+    <ellipse cx="216" cy="240" rx="34" ry="14" fill="#fff" opacity="0.9" transform="rotate(-18 216 240)"/>
+
+    <ellipse cx="212" cy="300" rx="11" ry="13" fill="#34286b"/>
+    <ellipse cx="280" cy="300" rx="11" ry="13" fill="#34286b"/>
+    <circle cx="216" cy="295" r="4" fill="#fff"/>
+    <circle cx="284" cy="295" r="4" fill="#fff"/>
+    <path d="M233 322 q6.5 9 13 0 q6.5 9 13 0" fill="none" stroke="#34286b" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="184" cy="324" rx="17" ry="10" fill="#ff8fc0" opacity="0.5"/>
+    <ellipse cx="308" cy="324" rx="17" ry="10" fill="#ff8fc0" opacity="0.5"/>
+  </g>
+  <rect x="17.5" y="17.5" width="477" height="477" rx="114.5" fill="none" stroke="#fff" stroke-opacity="0.5" stroke-width="3"/>
+</svg>

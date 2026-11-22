@@ -1,107 +1,211 @@
-# 🌌 AQing-plugin · 阿晴插件
+<div align="center">
 
-这里是一个基于 [TRSS-Yunzai](https://github.com/TimeRainStarSky/Yunzai) 的综合娱乐小插件~ 
-虽然最初只是自用练手，但不知不觉也攒下了不少好玩的功能。如果能给你和群友带来快乐，那就最好不过啦！欢迎尝鲜哦 ฅ^•ﻌ•^ฅ
+<img src="./resources/logo/logo.png" width="160" alt="AQing-plugin logo">
 
-[![version](https://img.shields.io/badge/version-1.10.5-9b8cff?style=flat-square)](./CHANGELOG.md)
+# AQing-plugin · 阿晴插件
+
+**群管 · 娱乐 · 解析 · 工具 —— 为 TRSS-Yunzai 打造的一站式群聊插件**
+
+[![version](https://img.shields.io/badge/version-1.10.7-9b8cff?style=flat-square)](./CHANGELOG.md)
 [![Yunzai](https://img.shields.io/badge/TRSS--Yunzai-V3-66ccff?style=flat-square)](https://github.com/TimeRainStarSky/Yunzai)
+[![license](https://img.shields.io/badge/license-GPL--3.0-ff9cc6?style=flat-square)](./LICENSE)
 [![Gitee](https://img.shields.io/badge/Gitee-aayhg-c71d23?style=flat-square&logo=gitee)](https://gitee.com/aayhg/AQing-plugin)
 [![GitHub](https://img.shields.io/badge/GitHub-mldqzs-181717?style=flat-square&logo=github)](https://github.com/mldqzs/AQing-plugin)
 [![QQ群](https://img.shields.io/badge/QQ%E7%BE%A4-%E5%A4%A7%E6%99%B4%E7%8E%8B%E6%9C%9D%20912363090-12b7f5?style=flat-square&logo=tencentqq)](https://qun.qq.com/universal-share/share?ac=1&authKey=vaayVDiP9soOVbKeG0YpOEy%2FXXOynz%2Bv%2BH8%2F2FTHKgT6prWnzNJObfjLa3z5I73T&busi_data=eyJncm91cENvZGUiOiI5MTIzNjMwOTAiLCJ0b2tlbiI6ImdlSFFhMnlydkFEZWV5M3FIVnhWNFRSSGVwWndySnNkTmRXdUhaRXcxaFMvUk9mWWpOeUMxR0o3VEtpcXZ3bGUiLCJ1aW4iOiIzMTcxNDE5NzA2In0%3D&data=2bE0k_euv8SPtnSWv8Ph6ZWuC8uU4R_YxH4b0ojn5uUSejkqPKbgBnLDxjcQExxlsRdh3Uc0EnuGp701zD0Gmw&svctype=4&tempid=h5_group_info)
 
-## 🌸 写在前面
+<sub>✦ 开箱即用 ✦ 锅巴可视化配置，保存即生效 ✦ 帮助 / 状态等卡片式出图 ✦</sub>
 
-阿晴插件集合了群管小帮手、娱乐互动、资源解析等许多小功能。作者是小白，部分功能参考了各位大佬的优秀实现。
-如果你在使用中遇到了问题，或者有新奇的想法，都非常欢迎提 issue 或是提交 PR 呀~
+[快速开始](#quick-start) · [功能一览](#features) · [功能详解](#details) · [交流反馈](#contact)
 
-> 想一起摸鱼聊天？欢迎加入交流群 **大晴王朝（912363090）** 🎈
+</div>
 
-## ✨ 阿晴都会些什么呀？
+<a name="quick-start"></a>
 
-大部分功能和开关，都可以在**锅巴面板**里直接点点点来修改，即时生效哦！
+## 🚀 快速开始
 
-| 分类 | 阿晴的技能 | 用法小抄 |
-| :--- | :--- | :--- |
-| 🛡️ 群管 | 复读机 | `复读开启/关闭`，开启后大家刷屏的重复内容，阿晴也会跟着一起复读（如 `11→111`） |
-| 🛡️ 群管 | 复读禁言 | 复读刷屏太狠了？达到阈值阿晴会先警告，不听话就会被阶梯禁言；启用群聊与警告条数均可在锅巴配置 |
-| 🛡️ 群管 | 被艾特禁言 | 艾特机器人自动送上禁言套餐，支持按群开关和自定义时长 |
-| 🛡️ 群管 | 入群审核 | 有人申请加群时群内播报，管理员/群主/主人回复 `同意` 或 `拒绝` 即可审批（申请会一直保留到明确处理）；在目标群发送 `#开启/关闭入群审核` 切换本群 |
-| 🎨 状态 | 运行状态图 | 发送 `#状态` 查看框架、Node/npm 版本，系统资源和适配器收发消息统计；可在锅巴切换，开启后接管云崽本体状态，关闭后交还本体处理 |
-| 🎲 娱乐 | 扫雷小游戏 | 发 `扫雷` 开局，`挖 B3` 翻开格子、`旗 B3` 插旗。大家一起通关攒积分，还能看 `扫雷排名` |
-| 🎲 娱乐 | 五子棋 | 发 `五子棋人机` 挑战AI（更有 `地狱` 难度），发 `五子棋对战 @某人` 约战群友，`落 H8` 来下棋 |
-| 🎵 解析 | 音乐解析 | 发送网易云 / QQ音乐 / 酷狗 / 酷我链接或卡片，阿晴会自动发带歌词的折叠消息和音频 |
-| 🎬 解析 | 视频/图文 | 直接发 抖音 / 快手 / B站 / 小红书 / 小黑盒 链接，无感自动解析出视频、图文和文案 |
-| 📰 日常 | 每日日报 | `#每日日报` 聚合资讯、远程节假日/调休日历和新番；**还支持在锅巴配置定时发送到指定群** |
-| 📸 日常 | 涩图打分 | 发图或引用图片问 `有多涩`，阿晴来帮你鉴赏（推荐在锅巴里切换到二次元更准的 Sightengine 接口） |
-| 🍅 实用 | 番茄图片混淆 | 发图时带上 `小番茄混图` 生成混淆图防河蟹，遇到混淆图发 `小番茄解图` 还原真相；结果可选合并转发或临时网址，指令后缀加 `转发` / `链接` 即可切换 |
-| 📖 实用 | 禁漫天堂 | `#jm 漫画ID` 直接把整本漫画打包成加密 PDF 发给你，老司机的随身神器（需简单配置账号） |
-| 🎭 其他 | 更多小玩具 | `伪造消息`、`#QQ注册时间` 查询、每日 `塔罗牌` 占卜、随机 `咖啵` 表情... |
-| 🛠️ 管理 | 主人与插件管理 | 增删主人，修改机器人名字，群内上下班，甚至可以在线 `#阿晴安装/删除插件` |
-
----
-
-## 📦 食用指南
-
-在云崽的根目录打开终端，选一个你喜欢的源把阿晴抱回家吧：
+**① 安装插件** —— 在云崽根目录执行（二选一）
 
 ```bash
-# Gitee（国内推荐，速度快）
+# Gitee（国内推荐）
 git clone --depth=1 https://gitee.com/aayhg/AQing-plugin ./plugins/AQing-plugin
 
 # GitHub
 git clone --depth=1 https://github.com/mldqzs/AQing-plugin ./plugins/AQing-plugin
 ```
 
-拉取完成后，因为禁漫天堂等功能需要一点额外的依赖，请在**云崽根目录**执行一下安装命令，然后再重启云崽就好啦：
+**② 安装依赖** —— 仍在云崽根目录执行
 
 ```bash
 pnpm install
 ```
-> 💡 **小贴士**：依赖项已经写在阿晴的 `package.json` 里了，云崽在根目录 `pnpm install` 会自动识别并安装好。如果有个别报错，可以在命令末尾加上 `-w` 试试。
 
----
+**③ 重启云崽**，发送 `#阿晴帮助` 查看全部指令，`#阿晴更新` 更新插件。
 
-## 🎈 玩法与小提示
+> 依赖已写在插件的 `package.json` 中，根目录安装即可识别，报错时可尝试 `pnpm install -w`。
+> 所有配置均可在 **锅巴面板 → AQing-plugin** 中修改，也可以编辑 `config/config/*.yaml`。
 
-刚装好不知道怎么玩？发送 `#阿晴帮助` 就能看到精美的指令全览图啦！想要更新的话发送 `#阿晴更新` 即可。
+<a name="features"></a>
 
-这里挑几个热门功能给你详细说说：
+## ✨ 功能一览
 
-### 🎵 & 🎬 全能解析（短视频/图文/音乐）
-**不用发指令！** 直接往群里扔分享链接或卡片（纯文本也行），阿晴就会乖乖帮你解析：
-- **视频类**（抖音/快手/B站）：自动发出标题、封面和视频本体。如果是图集，就会乖乖发图片；目前也已初步支持三家平台的直播分享解析。视频太大还会贴心地转成直链，不吃你的服务器流量。（在锅巴里还能开启抽取 BGM 语音的功能哦！）
-- **图文类**（小红书/小黑盒）：自动把长篇笔记和多张图片打包成折叠聊天记录，清爽又好看。
-- **按群开关**：群主、群管理员或机器人主人可发送 `#关闭短视频解析` / `#开启短视频解析`，以及 `#关闭图文解析` / `#开启图文解析`，只影响当前群；发送 `#短视频解析状态` 或 `#图文解析状态` 可查看状态，也可在锅巴维护关闭群列表。
-- **音乐类**（网易/QQ/酷狗/酷我）：自动带上完整的折叠歌词、歌曲信息和 MP3 音乐。
-> 📌 **进阶玩法**：想解锁 VIP 音乐或小黑盒高风控内容？去锅巴的对应分类里填上你的网页端 Cookie 就可以啦。
+<table>
+<tr>
+<td width="50%" valign="top">
+<h3>🛡️ 群管助手</h3>
+<ul>
+<li><b>复读 / 复读禁言</b>：跟着复读，刷屏先警告再禁言</li>
+<li><b>被艾特禁言</b>：艾特机器人自动禁言，按群开关</li>
+<li><b>入群审核</b>：群内播报申请，回复 <code>同意</code> / <code>拒绝</code> 审批</li>
+</ul>
+</td>
+<td width="50%" valign="top">
+<h3>🎬 链接解析</h3>
+<ul>
+<li><b>短视频</b>：抖音 / 快手 / B站，含图集与直播</li>
+<li><b>图文</b>：小红书 / 小黑盒，合并转发发送</li>
+<li><b>音乐</b>：网易云 / QQ / 酷狗 / 酷我，歌词 + 音频</li>
+</ul>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<h3>🎲 娱乐互动</h3>
+<ul>
+<li><b>扫雷</b>：群友协作开格，积分排行</li>
+<li><b>五子棋</b>：人机（可接大模型）或 <code>@</code> 群友约战</li>
+<li><b>涩图打分</b>：百度 / Sightengine 双接口</li>
+<li><b>小玩具</b>：塔罗牌、咖啵表情、伪造消息</li>
+</ul>
+</td>
+<td width="50%" valign="top">
+<h3>🧰 实用工具</h3>
+<ul>
+<li><b>番茄图片混淆</b>：混图防河蟹，解图还原</li>
+<li><b>禁漫天堂</b>：<code>#jm 漫画ID</code> 打包加密 PDF</li>
+<li><b>状态图</b>：<code>#状态</code> 查看资源与收发统计</li>
+<li><b>更多</b>：每日日报、<code>#QQ注册时间</code></li>
+</ul>
+</td>
+</tr>
+<tr>
+<td colspan="2" align="center">
+<b>🛠️ 主人管理</b>　增删主人 · 修改机器人名字 · 群内上下班 · 在线安装 / 删除插件 · 一键更新
+</td>
+</tr>
+</table>
 
-### 📖 禁漫天堂 (JMComic)
-想看本子又嫌网页慢？阿晴帮你打包成加密 PDF！
-1. 去浏览器登录 `18comic-mygo.vip`。
-2. 按 F12 打开开发者工具，在「应用程序 (Application)」- Cookie 里找到 `AVS` 字段的值。
-3. 把值填进**锅巴**的「禁漫天堂」配置里（或者改 `config/config/jm.yaml`）。
-4. 发送 `#jm 350234`，稍等片刻，加密好的 PDF 就会送到你手上啦！
-> 遇到下载 `403`？锅巴里贴心地准备了「JM 专用代理」设置，填上代理地址，只有下载漫画会走代理，丝毫不影响其它功能。
+<a name="details"></a>
 
-### 🎲 大家一起玩游戏
-- **💣 扫雷**：群内发 `扫雷` 就能开局。不仅能 `挖 B3`，还能一口气 `挖 A1 B2 C3` 连挖！大家一起通力合作，赢了还能分积分上榜。
-- **♟️ 五子棋**：支持艾特群友约战，更内置了强大的 AI 兜底。如果你有 ChatGPT、DeepSeek 等大模型的 API，填到锅巴里，就能让大模型陪你们下棋啦！敢不敢试试发送 `五子棋人机地狱`？
+## 📚 功能详解
 
-### 📸 涩图打分
-不知道群友发的图安不安全？引用那张图，问一句 `有多涩` 或者 `涩不涩`。
-> 强烈建议在锅巴里把打分接口换成 **Sightengine**！注册即可获取免费额度，它对二次元插画的判断比百度准确得多，甚至能让你自由微调对「轻微暗示」和「露骨」的敏感度。
+<details>
+<summary><b>🎬 全能解析（视频 / 图文 / 音乐）</b> —— 无需指令，发链接即可</summary>
 
----
+<br>
 
-## 💌 交流与反馈
+| 类型 | 平台 | 效果 |
+| :--- | :--- | :--- |
+| 视频 | 抖音、快手、B站 | 标题 + 封面 + 视频；图集发图片；支持直播分享；超大视频自动转直链 |
+| 图文 | 小红书、小黑盒 | 正文与多图打包为合并转发 |
+| 音乐 | 网易云、QQ、酷狗、酷我 | 歌曲信息 + 折叠歌词 + 音频 |
 
-如果你觉得阿晴还不错，或者遇到了一些小麻烦，非常欢迎来交流群找我们玩：
-**大晴王朝 · QQ 群 912363090**
+- **按群开关**（群主 / 管理 / 主人）：`#开启/关闭短视频解析`、`#开启/关闭图文解析`，`#短视频解析状态` 查看当前状态。
+- **进阶**：在锅巴填入网页端 Cookie，可解锁 VIP 音乐与小黑盒高风控内容；还可开启「抽取 BGM 语音」。
+
+</details>
+
+<details>
+<summary><b>📖 禁漫天堂（JMComic）</b> —— 打包为加密 PDF</summary>
+
+<br>
+
+1. 浏览器登录 `18comic-mygo.vip`；
+2. F12 →「应用程序 / Application」→ Cookie，复制 `AVS` 的值；
+3. 填入锅巴「禁漫天堂」配置（或 `config/config/jm.yaml`）；
+4. 发送 `#jm 350234`，等待 PDF 送达。
+
+> 下载出现 `403`？在锅巴设置「JM 专用代理」，仅漫画下载走代理，不影响其他功能。
+
+</details>
+
+<details>
+<summary><b>🎲 群内小游戏</b> —— 扫雷 & 五子棋</summary>
+
+<br>
+
+- **💣 扫雷**：`扫雷` 开局，`挖 B3` 翻格、`旗 B3` 插旗，支持 `挖 A1 B2 C3` 连挖；通关攒积分，`扫雷排名` 看榜。
+- **♟️ 五子棋**：`五子棋人机` 挑战 AI（可选 `地狱` 难度），`五子棋对战 @某人` 约战，`落 H8` 落子。在锅巴填入 ChatGPT / DeepSeek 等 API，即可让大模型执棋。
+
+</details>
+
+<details>
+<summary><b>📸 涩图打分</b> —— 接口、权重与冷却配置</summary>
+
+<br>
+
+**用法**：发图时带上 `有多涩` / `涩不涩`，或引用一张图片再问；也可以先发 `有多涩`，60 秒内补发图片。机器人回复「涩度：xx%」和对应评语。发送 `#涩图打分帮助` 可随时查看配置说明。
+
+**配置位置**：锅巴 → AQing-plugin →「涩图打分」，或编辑 `config/config/spdf.yaml`，保存即生效，无需重启。
+
+**① 选择接口 `PROVIDER`**（只需填写所选接口的 key）
+
+| 值 | 接口 | 需要填写 | 擅长 |
+| :--- | :--- | :--- | :--- |
+| `baidu`（默认） | 百度图片审核 | `APP_ID` `API_KEY` `SECRET_KEY` | 真人照片 |
+| `sightengine`（推荐） | Sightengine | `API_USER` `API_SECRET` | 二次元 / 插画 |
+
+**② 获取 key**
+
+- **百度**：登录百度智能云，开通「内容审核-图像」并创建应用，在应用详情里复制 App ID、API Key、Secret Key。开通后约 15 分钟生效，期间可能提示 QPS 限制。
+- **Sightengine**：注册 [sightengine.com](https://sightengine.com)，在 Dashboard 复制 API user 和 API secret。免费额度 2000 次/月、500 次/天；复制时别把页面上的「REVEAL」字样一起带进来。
+
+**③ 分数怎么算**
+
+- **百度**：图片被判为「不合规 / 疑似」时，取命中项的最高置信度 × 100；合规图片为 0 分。不受下方权重影响。
+- **Sightengine**：接口返回图片落在各档的概率，涩度 = Σ（概率 × 权重）× 100。权重范围 0~1，越大该档越「涩」，留空则用默认值：
+
+| 权重 `weights.*` | 对应内容 | 默认 |
+| :--- | :--- | :--- |
+| `mildly_suggestive` | 事业线 / 泳装 / 短裙 | 0.1 |
+| `suggestive` | 艺术裸体 / 姿势暗示 | 0.25 |
+| `very_suggestive` | 内衣 / 未露点的脱衣 | 0.45 |
+| `erotica` | 露胸 / 臀 / 私处 | 0.75 |
+| `sexual_display` | 露性器 | 0.9 |
+| `sexual_activity` | 性行为 | 1.0 |
+
+> 默认刻意压低了 `mildly_suggestive`，避免泳装图被判成高分；觉得打分偏松或偏严，调这一档最明显。
+
+**④ 冷却与评语**
+
+| 配置项 | 默认 | 说明 |
+| :--- | :--- | :--- |
+| `isCD` | `true` | 是否开启冷却，主人不受限制 |
+| `CD` | `60` | 冷却时长（分钟，最小 1），按人计算，打分成功后开始计时 |
+| `dic` | 内置 10 条 | 评语列表，依次对应 0~10、10~20 … 90~100 分，可自由改写 |
+
+</details>
+
+
+<a name="contact"></a>
+
+## 💌 交流反馈
+
+遇到问题或有新点子，欢迎提 Issue / PR，或加入 **大晴王朝 · QQ 群 912363090** 一起玩~
 
 [![加入QQ群](https://img.shields.io/badge/点击加入-大晴王朝%20912363090-12b7f5?style=for-the-badge&logo=tencentqq)](https://qun.qq.com/universal-share/share?ac=1&authKey=vaayVDiP9soOVbKeG0YpOEy%2FXXOynz%2Bv%2BH8%2F2FTHKgT6prWnzNJObfjLa3z5I73T&busi_data=eyJncm91cENvZGUiOiI5MTIzNjMwOTAiLCJ0b2tlbiI6ImdlSFFhMnlydkFEZWV5M3FIVnhWNFRSSGVwWndySnNkTmRXdUhaRXcxaFMvUk9mWWpOeUMxR0o3VEtpcXZ3bGUiLCJ1aW4iOiIzMTcxNDE5NzA2In0%3D&data=2bE0k_euv8SPtnSWv8Ph6ZWuC8uU4R_YxH4b0ojn5uUSejkqPKbgBnLDxjcQExxlsRdh3Uc0EnuGp701zD0Gmw&svctype=4&tempid=h5_group_info)
 
-**友情链接**：
-- [TRSS-Yunzai](https://github.com/TimeRainStarSky/Yunzai) —— 阿晴依赖的优秀机器人框架
-- [戏天插件 xitian-plugin](https://github.com/XiTianGame/xitian-plugin) / [siliconflow-plugin](https://github.com/AIGC-Yunzai/siliconflow-plugin) —— 给予了阿晴诸多灵感的大佬项目
+**致谢**
 
-*声明：本插件仅供学习与个人娱乐使用，请勿用于任何商业或违规用途。数据准确性受限于第三方接口，请大家合理使用哦~*
+- [TRSS-Yunzai](https://github.com/TimeRainStarSky/Yunzai) —— 阿晴运行的机器人框架
+- [xitian-plugin](https://github.com/XiTianGame/xitian-plugin) / [siliconflow-plugin](https://github.com/AIGC-Yunzai/siliconflow-plugin) —— 带来诸多灵感的优秀项目
+
+---
+
+<div align="center">
+
+<img src="./resources/logo/logo.png" width="48" alt="AQing-plugin">
+
+<sub>本插件仅供学习与个人娱乐使用，请勿用于商业或违规用途；部分数据来自第三方接口，准确性以实际为准。</sub><br>
+<sub>Released under the GPL-3.0 License · Made with mldqzs</sub>
+
+</div>
