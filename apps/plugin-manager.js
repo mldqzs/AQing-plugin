@@ -3,7 +3,8 @@ import common from '../../../lib/common/common.js'
 import puppeteer from '../../../lib/puppeteer/puppeteer.js'
 import { Restart } from '../../other/restart.js'
 import { getVersionInfo } from '../model/version.js'
-import { exec } from 'node:child_process'
+import { exec, execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import path from 'node:path'
 import fs from 'node:fs'
 
@@ -32,6 +33,28 @@ const GH_MIRRORS = [
 
 // 单 js 插件的存放目录（云崽会自动热加载该目录下的 js）
 const JS_DIR = './plugins/example'
+
+const runGit = promisify(execFile)
+function git(args) {
+  return runGit('git', args, {
+    windowsHide: true, timeout: 120000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+  })
+}
+
+function parseRepository(input) {
+  const mirror = GH_MIRRORS.find(prefix => input.startsWith(prefix + 'https://github.com/'))
+  const url = new URL(mirror ? input.slice(mirror.length) : input)
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('无效的仓库地址')
+  const parts = url.pathname.split('/').filter(Boolean)
+  if (url.hostname === 'github.com') {
+    if (parts.length < 2) throw new Error('缺少仓库名')
+    parts.length = 2
+    url.protocol = 'https:'
+  }
+  const name = (parts.pop() || '').replace(/\.git$/i, '')
+  if (!/^[\w.-]+$/.test(name) || /^\.+$/.test(name)) throw new Error('无效的插件名')
+  return { name, repo: url.origin + '/' + [...parts, name + '.git'].join('/') }
+}
 
 let uping = false
 
@@ -198,13 +221,9 @@ export class AQPluginInstall extends plugin {
     }
     if (!(await this.checkGit(e))) return true
 
-    // 规范化为 .git 结尾
-    let repo = url.replace(/\/$/, '')
-    if (!repo.endsWith('.git')) repo += '.git'
-
-    let name
+    let name, repo
     try {
-      name = path.basename(new URL(repo).pathname).replace(/\.git$/, '')
+      ;({ name, repo } = parseRepository(url))
     } catch {
       await e.reply('链接格式不正确，请发送 github / gitee 仓库地址')
       return true
@@ -212,31 +231,47 @@ export class AQPluginInstall extends plugin {
 
     const dest = path.join('./plugins', name)
     if (fs.existsSync(dest)) {
+      // 旧版安装会将镜像写进 origin。只有目标一致的普通仓库才允许原地修复。
+      if (!fs.lstatSync(dest).isSymbolicLink() && fs.existsSync(path.join(dest, '.git', 'config'))) {
+        const current = await git(['-C', dest, 'config', '--local', '--get-all', 'remote.origin.url'])
+          .then(r => r.stdout.trim()).catch(() => '')
+        if (GH_MIRRORS.some(prefix => current === prefix + repo)) {
+          await git(['-C', dest, 'remote', 'set-url', 'origin', repo])
+          await e.reply(`已修复 ${name} 的 origin 为 ${repo}，保留现有文件`)
+          return true
+        }
+      }
       await e.reply(`已安装该插件：${name}，如需重装请先「#阿晴删除插件 ${name}」`)
       return true
     }
 
-    await e.reply(`开始安装插件：${name}，正在尝试可用线路…`)
-
+    if (uping) return e.reply('已有安装任务进行中，请稍候')
     const candidates = this.buildUrlCandidates(repo)
     uping = true
     let success = false
     let lastErr = ''
-    for (let i = 0; i < candidates.length; i++) {
-      const u = candidates[i]
-      const tag = u === repo ? '原始线路' : `加速线路${i + 1}`
-      const ret = await this.execSync(`git clone --depth=1 ${u} "${dest}"`)
-      if (!ret.error) {
+    try {
+      await e.reply(`开始安装插件：${name}，正在尝试可用线路…`)
+      for (const [i, u] of candidates.entries()) {
+        const tag = u === repo ? '原始线路' : `加速线路${i + 1}`
+        // -c 放在 clone 前，仅对本次传输生效，origin 始终记录原仓库。
+        const route = u === repo ? [] : ['-c', `url.${u}.insteadOf=${repo}`]
+        try {
+          await git([...route, 'clone', '--depth=1', '--', repo, dest])
+        } catch (err) {
+          lastErr = err.stderr || err.message
+          logger.warn(`[AQ插件安装] ${tag} 失败：${u}`)
+          // Git 自行清理克隆失败的目录，不删除其他任务创建的文件。
+          if (fs.existsSync(dest)) break
+          continue
+        }
         success = true
         await e.reply(`[${tag}] 克隆成功`)
         break
       }
-      lastErr = (ret.stderr || ret.error?.message || '').toString()
-      // 清理失败残留，避免影响下一条线路
-      if (fs.existsSync(dest)) fs.rmSync(dest, { recursive: true, force: true })
-      logger.warn(`[AQ插件安装] ${tag} 失败：${u}`)
+    } finally {
+      uping = false
     }
-    uping = false
 
     if (!success) {
       await e.reply(`所有线路均安装失败 T_T\n${lastErr.slice(0, 200)}`)
@@ -409,7 +444,7 @@ export class AQPluginInstall extends plugin {
 
   // 构建候选链接：github 走加速镜像，最后退回原链接；其它（如 gitee）直接用原链接
   buildUrlCandidates(url) {
-    if (!/github\.com|raw\.githubusercontent\.com/i.test(url)) return [url]
+    if (!/^https:\/\/(github\.com|raw\.githubusercontent\.com)\//i.test(url)) return [url]
     const list = GH_MIRRORS.map(m => m + url)
     list.push(url) // 原链接兜底
     return list
