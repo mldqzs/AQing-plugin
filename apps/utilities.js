@@ -66,7 +66,19 @@ function createJmAxios (options = {}) {
     return config
   })
   instance.interceptors.response.use(response => {
-    failures.delete(response.config.jmUrl)
+    const { jmUrl, jmImage, headers } = response.config
+    // JM 的缺失页最终返回 HTTP 200，不能当作有效目录交给页数解析器。
+    const finalUrl = response.request?.res?.responseUrl || response.request?.responseURL
+    if (!jmImage && finalUrl && /^\/error\/album_missing\/?$/.test(new URL(finalUrl).pathname)) {
+      const id = new URL(jmUrl).pathname.match(/\/album\/(\d+)/)?.[1] || ''
+      const hint = headers.has('Cookie')
+        ? '请核对编号、当前站点的登录状态和账号权限。'
+        : '当前为访客访问。请核对编号，如登录后可见，请在锅巴配置对应站点及其 AVS。'
+      const message = `JM ${id} 返回作品缺失页。${hint}`
+      failures.set(jmUrl, { count: Math.max(2, sites.length), message })
+      throw new Error(message)
+    }
+    failures.delete(jmUrl)
     return response
   }, err => {
     const config = err.config
