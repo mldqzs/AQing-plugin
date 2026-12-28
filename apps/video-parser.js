@@ -402,7 +402,7 @@ async function fetchDouyinExternal(rawUrl, id) {
       cover: item.cover || item.cover_gif || d.author?.avatar || '',
       duration: Math.round(Number(item.duration || 0)),
       stats: extractVideoStats('douyin', item.statistics, item.stats, item, d.statistics, d.stats),
-      pageUrl: id ? `https://www.douyin.com/video/${id}` : rawUrl,
+      pageUrl: id ? `https://www.douyin.com/${images?.length ? 'note' : 'video'}/${id}` : rawUrl,
       bgmTitle: '',
       video: vurl ? { url: vurl, size: Number(item.size) || 0, headers: { 'User-Agent': MOBILE_UA, Referer: 'https://www.douyin.com' } } : null,
       images: images?.length ? images : null,
@@ -490,20 +490,13 @@ async function parseDouyin(rawUrl) {
   const title = item.desc || item.caption || ''
   const author = item.author?.nickname || item.author_user_info?.nickname || ''
   const cover = firstUrl(item.video?.cover) || firstUrl(item.video?.origin_cover) || firstUrl(item.cover)
-  const pageUrl = `https://www.douyin.com/video/${id}`
+  const pageUrl = `https://www.douyin.com/${item.images?.length ? 'note' : 'video'}/${id}`
   const bgmTitle = item.music?.title || ''
   const stats = extractVideoStats('douyin', item.statistics, item.stats, item)
 
   // QQ 图集只发静态图片；实况/动图也取静态封面，不再转换成视频。
   if (Array.isArray(item.images) && item.images.length) {
-    const images = []
-    for (const im of item.images) {
-      const u = [im?.url_list, im?.display_image, im, im?.video?.cover, im?.video?.origin_cover]
-        .map(firstUrl).find(url => /^https?:\/\//i.test(url) && !/watermark|-water:/i.test(url.split('?')[0]))
-      if (u) images.push(u)
-    }
-    if (!images.length) throw new Error('未取到抖音图集的静态图片')
-    return { platform: '抖音', title, author, cover, stats, duration: 0, pageUrl, video: null, images }
+    return { platform: '抖音', title, author, cover, stats, duration: 0, pageUrl, video: null, images: item.images }
   }
 
   const duration = Math.round((item.video?.duration || item.duration || 0) / 1000)
@@ -590,7 +583,7 @@ async function renderVideoCard(r, statusText = '解析成功') {
     platformHint: getPlatformHint(r.platform),
     title: String(r.title || '未命名作品').slice(0, 100),
     author: String(r.author || '未知作者').slice(0, 40),
-    cover: r.cover || r.images?.[0] || '',
+    cover: r.cover || firstUrl(r.images?.[0]),
     durationText: r.live ? '直播' : (r.duration ? fmtDur(r.duration) : (isAlbum ? '图集' : '未知')),
     kindText: r.live ? '直播' : (isAlbum ? '图文 / 图集作品' : '视频作品'),
     contentText: r.live ? '直播' : (isAlbum ? `${imageCount} 项媒体` : (sizeMB ? `约 ${sizeMB.toFixed(1)} MB` : '视频')),
@@ -633,6 +626,49 @@ async function sendBgmFromVideo(e, r, videoFile) {
     fs.unlink(mp3, () => {})
     if (named !== mp3) fs.unlink(named, () => {})
   }
+}
+
+async function downloadDouyinImage(im) {
+  const urls = [im, im?.display_image, im?.video?.cover, im?.video?.origin_cover]
+    .flatMap(src => [firstUrl(src), src?.url_list, src?.download_url_list]).flat()
+    .filter(url => typeof url === 'string' && /^https?:\/\//i.test(url) && !/watermark|-water:/i.test(url.split('?')[0]))
+  let failure = new Error('未取到静态图片地址')
+  for (const url of [...new Set(urls)].slice(0, 4)) {
+    try {
+      const res = await fetch(url, {
+        headers: { 'User-Agent': MOBILE_UA, Referer: 'https://www.douyin.com/' },
+        signal: AbortSignal.timeout(8000),
+      })
+      if (!res.ok) {
+        await res.body?.cancel()
+        throw new Error(`HTTP ${res.status}`)
+      }
+      return await sharp(Buffer.from(await res.arrayBuffer())).rotate().jpeg({ quality: 90 }).toBuffer()
+    } catch (err) {
+      failure = err
+    }
+  }
+  throw failure
+}
+
+async function sendAlbumForward(e, messages, douyin) {
+  const bot = (typeof Bot !== 'undefined' && Bot[e.self_id]) || e.bot
+  if (douyin && bot?.version?.app_name === 'XQBridge' && bot.sendApi && bot.adapter?.makeForwardMsg) {
+    // OneBot 会自动补 uin。即使是机器人本人的号码，也会触发 XQBridge 重写消息头。
+    // 不指定发言人，让 QQ 原生转发处理私聊暂存图片到群聊的转换。
+    const nodes = await bot.adapter.makeForwardMsg(messages)
+    for (const { data } of nodes) {
+      delete data.uin
+      delete data.user_id
+    }
+    const sent = e.isGroup
+      ? await bot.sendApi('send_group_forward_msg', { group_id: e.group_id, messages: nodes })
+      : await bot.sendApi('send_private_forward_msg', { user_id: e.user_id, messages: nodes })
+    if (sent?.status === 'failed' || sent?.retcode > 1) throw new Error(sent.wording || sent.message || '合并转发失败')
+    return sent
+  }
+  const target = e.isGroup ? e.group : e.friend
+  return e.reply(await target.makeForwardMsg(messages))
 }
 
 async function sendResult(e, r) {
@@ -703,37 +739,37 @@ async function sendResult(e, r) {
   }
 
   if (r.images?.length) {
+    const douyin = r.platform === '抖音'
     const imgs = r.images
-    const batchSize = r.platform === '抖音' ? 4 : 12
+    const batchSize = douyin ? 4 : 12
     const batchCount = Math.ceil(imgs.length / batchSize)
-    const card = await renderVideoCard(r, `图集解析成功 · 共 ${imgs.length} 张图片`)
-    if (card) await e.reply(card)
-
+    let card
     for (let start = 0; start < imgs.length; start += batchSize) {
       const batch = imgs.slice(start, start + batchSize)
       const batchIndex = Math.floor(start / batchSize) + 1
       const batchTitle = batchCount > 1
         ? `${r.platform}图集 · ${batchIndex}/${batchCount} · 第 ${start + 1}–${start + batch.length} 张`
         : r.title || `${r.platform}图集`
-      const images = await Promise.all(batch.map(async url => {
-        if (r.platform !== '抖音') return segment.image(url)
-        const res = await fetch(url, {
-          headers: { 'User-Agent': MOBILE_UA, Referer: 'https://www.douyin.com/' },
-          signal: AbortSignal.timeout(20000),
-        })
-        if (!res.ok) throw new Error(`图集图片下载失败 HTTP ${res.status}`)
-        const buffer = await sharp(Buffer.from(await res.arrayBuffer())).jpeg({ quality: 90 }).toBuffer()
-        return segment.image(buffer)
-      }))
+      const results = douyin ? await Promise.allSettled(batch.map(downloadDouyinImage)) : []
+      if (start === 0) {
+        const first = results.find(result => result.status === 'fulfilled')
+        const info = first ? { ...r, cover: 'data:image/jpeg;base64,' + first.value.toString('base64') } : r
+        card = await renderVideoCard(info, `图集解析成功 · 共 ${imgs.length} 张图片`)
+        if (card) await e.reply(card)
+      }
+      const images = douyin ? results.map((result, i) => {
+        if (result.status === 'fulfilled') return segment.image(result.value)
+        const label = `第 ${start + i + 1} 张图片下载失败`
+        logger.warn(`[短视频解析] 抖音图集${label}：${result.reason?.message}`)
+        return label + '，可查看原作品：' + r.pageUrl
+      }) : batch.map(url => segment.image(url))
       const nodes = [...(!card && start === 0 ? [header] : []), ...images]
       const messages = [batchTitle, ...nodes].map(message => ({
         user_id: e.self_id,
         nickname: '阿晴图集',
         message,
       }))
-      const target = e.isGroup ? e.group : e.friend
-      const forward = await target.makeForwardMsg(messages)
-      const sent = await e.reply(forward)
+      const sent = await sendAlbumForward(e, messages, douyin)
       if (sent === false || sent?.error) {
         const cause = Array.isArray(sent?.error) ? sent.error[0] : sent?.error
         throw new Error(`图集第 ${batchIndex}/${batchCount} 批发送失败：${cause?.message || cause || '适配器未返回发送结果'}`, { cause })
