@@ -119,10 +119,9 @@ pnpm install
 
 <br>
 
-1. 浏览器登录 `18comic-mygo.vip`；
-2. F12 →「应用程序 / Application」→ Cookie，复制 `AVS` 的值；
-3. 填入锅巴「禁漫天堂」配置（或 `config/config/jm.yaml`）；
-4. 发送 `#jm 350234`，等待 PDF 送达。
+发送 `#jm 漫画ID`，例如 `#jm 293757`。公开作品可免登录。
+
+默认站点为 `comic18j-bubu.com`。如需登录，在锅巴「禁漫天堂」或 `config/config/jm.yaml` 填写与当前站点匹配的 `AVS`。旧默认站点会自动切换到新站，原账号 Cookie 不会随之迁移。
 
 > 下载出现 `403`？在锅巴设置「JM 专用代理」，仅漫画下载走代理，不影响其他功能。
 

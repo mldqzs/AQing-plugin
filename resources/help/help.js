@@ -60,7 +60,7 @@ const helpList =
     {
       "icon": 13,
       "title": "#jm 漫画ID",
-      "desc": "下载禁漫本子为加密PDF发群文件，需配置AVS，可锅巴改"
+      "desc": "下载禁漫本子为加密PDF发群文件，公开作品可免登录，支持锅巴配置"
     },
     {
       "icon": 14,

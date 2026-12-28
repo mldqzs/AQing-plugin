@@ -18,8 +18,9 @@ const CONFIG = {
   CONCURRENCY: 3,
   MAX_PAGES: 100,
   MAX_RETRIES: 3,
+  TIMEOUT_SECONDS: 25,
   DEBUG: true,
-  BASE_URL: '18comic-mygo.vip',
+  BASE_URL: 'comic18j-bubu.com',
   OUTPUT_DIR: 'temp',
   PASSWORD: 'cikeyqi',
   PROXY_URL: '',
@@ -30,25 +31,57 @@ const CONFIG = {
   FILE_PUBLIC_BASE_URL: '',
 }
 
+const JM_SITES = ['comic18j-bubu.com', 'comic18j-lulu.com', 'comic18j-momo.com']
+const JM_CDNS = ['cdn-msp2', 'cdn-msp3', 'cdn-msp']
 let axios = createJmAxios()
-
-function normalizeJmAssetUrl (url) {
-  if (typeof url !== 'string') return url
-  try {
-    const u = new URL(url)
-    if (/^png(?:new)?\.18comic-[^.]+\.vip$/i.test(u.hostname)) {
-      u.hostname = 'png.xajtl.com'
-      return u.toString()
-    }
-  } catch {}
-  return url
-}
 
 function createJmAxios (options = {}) {
   const instance = baseAxios.create(options)
+  const failures = new Map()
+  const home = CONFIG.BASE_URL
+  const sites = JM_SITES.includes(home) ? [home, ...JM_SITES.filter(h => h !== home)] : [home]
+  const timeout = Math.max(5, Math.min(180, Number(CONFIG.TIMEOUT_SECONDS) || 25)) * 1000
   instance.interceptors.request.use(config => {
-    config.url = normalizeJmAssetUrl(config.url)
+    const url = new URL(config.url)
+    const image = config.responseType === 'arraybuffer' || url.pathname.startsWith('/media/photos/')
+    const previous = failures.get(config.url)
+    const attempt = previous?.count || 0
+    // 下载器自带重试，每次换一条线路。自定义域名只重试自身。
+    if (!image && attempt >= Math.max(2, sites.length)) throw new Error(previous.message)
+    config.jmUrl = config.url
+    config.jmImage = image
+    config.timeout = timeout
+    if (image && JM_SITES.includes(home) && url.hostname.endsWith('.' + home)) {
+      // 旧生成器仍拼接 pngnew，现行阅读页使用 cdn-msp 系列节点。
+      url.hostname = JM_CDNS[attempt % JM_CDNS.length] + '.' + sites[attempt % sites.length]
+      config.headers.set('Referer', 'https://' + sites[attempt % sites.length] + '/')
+    } else if (!image && url.hostname === home) {
+      url.hostname = sites[attempt % sites.length]
+    }
+    if (image || url.hostname !== home || !CONFIG.AVS) {
+      config.headers.delete('Cookie')
+      config.headers.delete('Authorization')
+    }
+    config.url = url.href
     return config
+  })
+  instance.interceptors.response.use(response => {
+    failures.delete(response.config.jmUrl)
+    return response
+  }, err => {
+    const config = err.config
+    if (!config?.jmUrl || baseAxios.isCancel(err)) throw err
+    const network = !err.response || err.response.status >= 500 || err.response.status === 403
+    if (!network && !config.jmImage) throw err
+    const target = err.request?._currentUrl || err.request?.res?.responseUrl || config.url
+    const host = new URL(target).hostname
+    const reason = ['ECONNABORTED', 'ETIMEDOUT'].includes(err.code)
+      ? '连接超时' : err.response ? 'HTTP ' + err.response.status : err.code || '网络异常'
+    const message = `JM ${config.jmImage ? '图片' : '目录'}请求失败（${host}，${reason}），请检查站点域名或 JM 专用代理`
+    const count = (failures.get(config.jmUrl)?.count || 0) + 1
+    failures.set(config.jmUrl, { count, message })
+    logger.warn('[禁漫天堂] ' + message)
+    throw new Error(message)
   })
   return instance
 }
@@ -156,7 +189,7 @@ export class example extends plugin {
           permission: 'master'
         },
         {
-          // 禁漫天堂：#jm 漫画ID（如 #jm 350234），jm 与 ID 中间需要空格
+          // 禁漫天堂：#jm 漫画ID（如 #jm 293757），jm 与 ID 中间需要空格
           reg: '^[/#]jm\\s+(\\d+)\\s*$',
           fnc: 'jmcomic'
         },
@@ -203,7 +236,7 @@ export class example extends plugin {
 
   // 格式提示：jm 与漫画ID 中间需要空格
   async jmHint (e) {
-    await e.reply('格式：#jm 漫画ID（jm 和 ID 中间要有一个空格哦），例如：#jm 350234', true)
+    await e.reply('格式：#jm 漫画ID（jm 和 ID 中间要有一个空格哦），例如：#jm 293757', true)
     return true
   }
 
@@ -215,11 +248,13 @@ export class example extends plugin {
 
     // 用 jm.yaml 的最新配置刷新 CONFIG（锅巴修改 / 手改配置文件均热生效）
     Object.assign(CONFIG, setting.getConfig('jm') || {})
-    refreshJmAxios()
-    if (!CONFIG.AVS) {
-      await e.reply('未配置禁漫账号 AVS，请在锅巴「AQing-plugin → 禁漫天堂」或 config/config/jm.yaml 中填写 AVS 后再试~', true)
-      return true
+    CONFIG.BASE_URL = String(CONFIG.BASE_URL).trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase()
+    // 旧版默认站已迁移，不向新域名转发原站的登录凭据。
+    if (CONFIG.BASE_URL === '18comic-mygo.vip') {
+      CONFIG.BASE_URL = JM_SITES[0]
+      CONFIG.AVS = ''
     }
+    refreshJmAxios()
 
     await e.reply(`开始下载本子 ${aid}，请稍候…`, true)
     try {

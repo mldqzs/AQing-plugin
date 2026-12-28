@@ -653,7 +653,7 @@ export function supportGuoba() {
         {
           field: 'jm.AVS',
           label: '账号 AVS',
-          bottomHelpMessage: '登录 18comic-mygo.vip 后 F12 →「应用程序」→ Cookie 里名为 AVS 的值（必填，否则无法下载）',
+          bottomHelpMessage: '登录 comic18j-bubu.com 后 F12 →「应用程序」→ Cookie 里名为 AVS 的值（公开作品可留空，仅限当前站点）',
           component: 'Input',
           componentProps: { placeholder: '请输入 Cookie 中的 AVS 字段' },
         },
@@ -679,6 +679,13 @@ export function supportGuoba() {
           componentProps: { min: 0, max: 10, placeholder: '请输入整数[0~10]' },
         },
         {
+          field: 'jm.TIMEOUT_SECONDS',
+          label: 'JM 请求超时（秒）',
+          bottomHelpMessage: '单次目录或图片请求的超时时间，默认 25 秒',
+          component: 'InputNumber',
+          componentProps: { min: 5, max: 180, step: 1 },
+        },
+        {
           field: 'jm.PASSWORD',
           label: 'PDF 打开密码',
           bottomHelpMessage: '生成的加密 PDF 的通用打开密码',
@@ -690,7 +697,7 @@ export function supportGuoba() {
           label: '站点域名',
           bottomHelpMessage: '禁漫站点域名，失效时可在此更换',
           component: 'Input',
-          componentProps: { placeholder: '如 18comic-mygo.vip' },
+          componentProps: { placeholder: '如 comic18j-bubu.com' },
         },
         {
           field: 'jm.PROXY_URL',
