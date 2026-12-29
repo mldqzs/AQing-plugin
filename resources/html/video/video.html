@@ -158,6 +158,31 @@
       box-shadow: inset 0 1px 1px rgba(255, 255, 255, .5);
     }
     .author-name { overflow: hidden; font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .profile .av {
+      position: relative; flex-basis: 58px; width: 58px; height: 58px;
+      overflow: hidden; border: 3px solid white;
+      box-shadow: 0 3px 10px rgba(30, 35, 70, .14);
+    }
+    .profile .av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .profile .av .icon { width: 26px; height: 26px; }
+    .profile .author-name { font-size: 22px; line-height: 1.35; }
+    .profile .kind { display: flex; align-items: center; gap: 6px; font-size: 15px; color: #484858; }
+    .platform-logo { width: 22px; height: 22px; object-fit: contain; flex-shrink: 0; }
+    .app.platform-app { background: #fff; }
+    .platform-app .platform-logo { width: 32px; height: 32px; }
+    .app.platform-app::after { display: none; }
+    .profile .state { flex-shrink: 0; font-size: 15px; }
+    .copy {
+      margin-top: 16px; padding: 18px 22px; border-radius: 22px;
+      background: rgba(255, 255, 255, .66);
+    }
+    .copy .title { margin: 0; font-size: 26px; }
+    .description {
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5;
+      overflow: hidden; overflow-wrap: anywhere; white-space: pre-line;
+      color: var(--ink); font-size: 22px; line-height: 1.55;
+    }
+    .title + .description { margin-top: 9px; color: #474758; font-size: 19px; }
 
     /* ── 数据栏 ── */
     .stats {
@@ -201,10 +226,6 @@
       <symbol id="icon-coins" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 9h8M8 13h8M12 6v12"/></symbol>
       <symbol id="icon-danmaku" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M6 9h7m3 0h2M6 14h3m3 0h6"/></symbol>
       <symbol id="icon-duration" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
-      <!-- 平台符号（通用线性图标，非官方商标） -->
-      <symbol id="pf-douyin" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
-      <symbol id="pf-bilibili" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3.5"/><path d="M8 3l3 4M16 3l-3 4M9 12v2M15 12v2"/></symbol>
-      <symbol id="pf-kuaishou" viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="10" rx="2.5"/><path d="M15 11l6-3v8l-6-3Z"/></symbol>
       <symbol id="pf-xiaohongshu" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4-7 4Z"/><path d="M9 8h6M9 11.5h4"/></symbol>
       <symbol id="pf-heybox" viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 4 4v2.2a2.8 2.8 0 0 1-5 1.7L14.5 14h-5L8 15.9a2.8 2.8 0 0 1-5-1.7V12a4 4 0 0 1 4-4Z"/><path d="M7.5 10.5v3M6 12h3M15.5 11h.01M17.5 13h.01"/></symbol>
       <symbol id="pf-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
@@ -218,12 +239,30 @@
 
   <!-- 不用 #container：渲染器会只截该元素，导致四周壁纸被裁掉 -->
   <main class="card">
-    <header class="top">
-      <div class="app"><svg class="icon"><use href="#pf-{{if '|douyin|bilibili|kuaishou|xiaohongshu|heybox|'.indexOf('|' + data.platformHint + '|') > -1}}{{data.platformHint}}{{else}}link{{/if}}"/></svg></div>
+    {{set platformKey = data.platform === '抖音直播' ? 'douyin' : data.platform === '快手直播' ? 'kuaishou' : data.platform === 'B站直播' ? 'bilibili' : data.platformHint}}
+    {{set hasLogo = platformKey === 'douyin' || platformKey === 'bilibili' || platformKey === 'kuaishou'}}
+    {{set logo = pluResPath + '/plugins/AQing-plugin/resources/html/video/' + platformKey + '.ico'}}
+    <header class="top {{if data.showProfile}}profile{{/if}}">
+      {{if data.showProfile}}
+      <div class="av">
+        <svg class="icon"><use href="#icon-author"/></svg>
+        {{if data.avatar}}<img src="{{data.avatar}}" referrerpolicy="no-referrer" onerror="this.remove()" alt="">{{/if}}
+      </div>
+      <div class="top-text">
+        <div class="author-name">{{data.author}}</div>
+        <div class="kind">{{if hasLogo}}<img class="platform-logo" src="{{logo}}" alt="" onerror="this.remove()">{{/if}}{{data.platform}} · {{data.kindText}}</div>
+      </div>
+      {{else}}
+      {{if hasLogo}}
+      <div class="app platform-app"><img class="platform-logo" src="{{logo}}" alt="" onerror="this.parentNode.remove()"></div>
+      {{else}}
+      <div class="app"><svg class="icon"><use href="#pf-{{if data.platformHint === 'xiaohongshu' || data.platformHint === 'heybox'}}{{data.platformHint}}{{else}}link{{/if}}"/></svg></div>
+      {{/if}}
       <div class="top-text">
         <div class="pf">{{data.platform}}</div>
         <div class="kind">{{data.kindText}}</div>
       </div>
+      {{/if}}
       <div class="state {{if data.statusText.indexOf('成功') < 0}}warn{{/if}}"><i></i><span>{{data.statusText}}</span></div>
     </header>
 
@@ -242,11 +281,18 @@
       {{/if}}
     </div>
 
+    {{if data.showProfile}}
+    <section class="copy">
+      {{if data.title}}<h1 class="title">{{data.title}}</h1>{{/if}}
+      {{if data.description}}<p class="description">{{data.description}}</p>{{/if}}
+    </section>
+    {{else}}
     <h1 class="title">{{data.title}}</h1>
     <div class="author">
       <span class="av"><svg class="icon"><use href="#icon-author"/></svg></span>
       <span class="author-name">{{data.author}}</span>
     </div>
+    {{/if}}
 
     {{if data.stats && data.stats.length}}
     <div class="stats {{if data.stats.length > 5}}stats-dense{{/if}}">

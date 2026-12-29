@@ -3,6 +3,7 @@ import puppeteer from '../../../lib/puppeteer/puppeteer.js'
 import setting from '../utils/setting.js'
 import { parseBili } from '../utils/bili.js'
 import { parseKuaishou } from '../utils/kuaishou.js'
+import { videoText } from '../utils/videoText.js'
 import { extractVideoStats, buildVideoStats } from '../utils/videoStats.js'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -397,7 +398,8 @@ async function fetchDouyinExternal(rawUrl, id) {
     const images = Array.isArray(item.images) ? item.images.filter(Boolean) : null
     return {
       platform: '抖音',
-      title: item.title || '',
+      ...videoText(item.title, item.desc || item.description || item.caption),
+      avatar: firstUrl(d.author?.avatar),
       author: d.author?.name || '',
       cover: item.cover || item.cover_gif || d.author?.avatar || '',
       duration: Math.round(Number(item.duration || 0)),
@@ -487,7 +489,10 @@ async function parseDouyin(rawUrl) {
   }
   if (!item) throw new Error('抖音作品获取失败（可能已删除、私密、需要登录，或页面已改版）')
 
-  const title = item.desc || item.caption || ''
+  const text = videoText(item.item_title || item.title, item.desc || item.caption || item.description)
+  const avatar = [item.author, item.author_user_info].flatMap(user =>
+    [user?.avatar_medium, user?.avatar_thumb, user?.avatar_larger, user?.avatar]
+  ).map(firstUrl).find(url => /^(?:https?:)?\/\//i.test(url)) || ''
   const author = item.author?.nickname || item.author_user_info?.nickname || ''
   const cover = firstUrl(item.video?.cover) || firstUrl(item.video?.origin_cover) || firstUrl(item.cover)
   const pageUrl = `https://www.douyin.com/${item.images?.length ? 'note' : 'video'}/${id}`
@@ -496,7 +501,7 @@ async function parseDouyin(rawUrl) {
 
   // QQ 图集只发静态图片；实况/动图也取静态封面，不再转换成视频。
   if (Array.isArray(item.images) && item.images.length) {
-    return { platform: '抖音', title, author, cover, stats, duration: 0, pageUrl, video: null, images: item.images }
+    return { platform: '抖音', ...text, author, avatar, cover, stats, duration: 0, pageUrl, video: null, images: item.images }
   }
 
   const duration = Math.round((item.video?.duration || item.duration || 0) / 1000)
@@ -505,7 +510,7 @@ async function parseDouyin(rawUrl) {
   vurl = vurl.replace('playwm', 'play')
   const video = vurl ? { url: vurl, headers: { 'User-Agent': MOBILE_UA, Referer: 'https://www.douyin.com' } } : null
   if (!video) throw new Error('未取到抖音视频直链')
-  return { platform: '抖音', title, author, cover, stats, duration, pageUrl, bgmTitle, video, images: null }
+  return { platform: '抖音', ...text, author, avatar, cover, stats, duration, pageUrl, bgmTitle, video, images: null }
 }
 
 
@@ -554,7 +559,7 @@ function buildHeader(r) {
     r.title ? `\n📝 ${r.title}` : '',
     r.author ? `\n👤 ${r.author}` : '',
     r.online ? `\n🏄‍♂️ 在线人数：${r.online}人正在观看` : '',
-    r.description ? `\n📄 ${r.description.replace(/<[^>]+>/g, '').trim()}` : '',
+    r.description ? `\n📄 ${r.live ? r.description.replace(/<[^>]+>/g, '').trim() : r.description}` : '',
     r.area ? `\n📍 分区：${r.area}` : '',
     r.duration ? `\n⏱️ ${fmtDur(r.duration)}` : '',
     !r.live ? `\n📊 ${buildVideoStats(r).map(item => `${item.label} ${item.value}`).join(' · ')}` : '',
@@ -581,7 +586,10 @@ async function renderVideoCard(r, statusText = '解析成功') {
   const data = {
     platform: r.platform || '视频',
     platformHint: getPlatformHint(r.platform),
-    title: String(r.title || '未命名作品').slice(0, 100),
+    title: String(r.title || (r.description && !r.live ? '' : '未命名作品')).slice(0, 100),
+    description: r.live ? '' : String(r.description || '').slice(0, 600),
+    showProfile: !r.live,
+    avatar: /^(?:https?:)?\/\//i.test(r.avatar) ? String(r.avatar).replace(/^\/\//, 'https://') : '',
     author: String(r.author || '未知作者').slice(0, 40),
     cover: r.cover || firstUrl(r.images?.[0]),
     durationText: r.live ? '直播' : (r.duration ? fmtDur(r.duration) : (isAlbum ? '图集' : '未知')),
@@ -614,7 +622,7 @@ async function sendBgmFromVideo(e, r, videoFile) {
   // mp3 文件（用曲名/标题命名）
   let named = mp3
   try {
-    const base = (r.bgmTitle || r.title || `${r.platform}_BGM`).replace(/[\\/:*?"<>|\r\n]/g, '_').slice(0, 40) || 'BGM'
+    const base = (r.bgmTitle || r.title || r.description || `${r.platform}_BGM`).replace(/[\\/:*?"<>|\r\n]/g, '_').slice(0, 40) || 'BGM'
     named = path.join(TMP_DIR, `${base}.mp3`)
     if (named !== mp3) fs.copyFileSync(mp3, named)
     const target = e.isGroup ? e.group : e.friend
@@ -749,7 +757,7 @@ async function sendResult(e, r) {
       const batchIndex = Math.floor(start / batchSize) + 1
       const batchTitle = batchCount > 1
         ? `${r.platform}图集 · ${batchIndex}/${batchCount} · 第 ${start + 1}–${start + batch.length} 张`
-        : r.title || `${r.platform}图集`
+        : r.title || r.description || `${r.platform}图集`
       const results = douyin ? await Promise.allSettled(batch.map(downloadDouyinImage)) : []
       if (start === 0) {
         const first = results.find(result => result.status === 'fulfilled')

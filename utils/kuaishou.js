@@ -1,4 +1,5 @@
 import { extractVideoStats } from './videoStats.js'
+import { videoText } from './videoText.js'
 
 const MOBILE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1'
 const HEADERS = { 'User-Agent': MOBILE_UA, Referer: 'https://v.kuaishou.com/' }
@@ -47,11 +48,16 @@ export async function parseKuaishou(rawUrl) {
   try { data = JSON.parse(match[1].trim().replace(/;\s*$/, '')) } catch { throw new Error('快手页面数据解析失败') }
   // INIT_STATE 的缓存键会变化，只读取 photo，不能把 counts 中作者的获赞总数当作作品点赞。
   const entries = Object.values(data).filter(value => value && typeof value === 'object')
-  const photo = entries.find(value => value.photo)?.photo
+  const detail = entries.find(value => value.photo)
+  const photo = detail?.photo
   if (!photo) throw new Error('快手作品获取失败（可能已删除、需要登录，或页面已改版）')
 
+  const user = detail.user || detail.author || photo.author || {}
   const result = {
-    platform: '快手', title: photo.caption || '', author: photo.userName || '',
+    platform: '快手', ...videoText(photo.title, photo.caption || photo.description || photo.desc),
+    author: photo.userName || user.userName || user.name || '',
+    avatar: photo.headUrls?.[0]?.url || photo.userHeadUrls?.[0]?.url || photo.userHead || photo.headUrl
+      || user.headUrls?.[0]?.url || user.headUrl || user.avatar || '',
     cover: photo.coverUrls?.[0]?.url || '', duration: Math.round((photo.duration || 0) / 1000),
     pageUrl, stats: extractVideoStats('kuaishou', photo, photo.statistics, photo.stats),
     video: null, images: null,
