@@ -1,11 +1,11 @@
 import plugin from '../../../lib/plugins/plugin.js'
 import YAML from "yaml"
 import fs from "node:fs"
-import Y from '../Yaml/y.js'
+import YamlHandler from '../utils/yaml.js'
 
 const CFG_PATH = './plugins/AQing-plugin/config/config/config.yaml'
 // botname、提示语均实时读取，锅巴/配置改动即时生效（无需重启）
-const getCfg = (key) => new Y(CFG_PATH).get(key)
+const getCfg = (key) => new YamlHandler(CFG_PATH).get(key)
 
 // 插件名统一用这个常量：下班时要把它写进群白名单（只放行本插件）。
 // ⚠️ 名字与白名单必须逐字一致（含全角冒号），否则下班后连「上班」都会被一起禁掉。

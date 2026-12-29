@@ -1,5 +1,5 @@
 
-import Y from '../Yaml/y.js'
+import YamlHandler from '../utils/yaml.js'
 import puppeteer from '../../../lib/puppeteer/puppeteer.js'
 import { getVersionInfo, getLatestChangelog } from '../model/version.js'
 
@@ -39,7 +39,7 @@ export default class BotNameModifier extends plugin {
     }
 
     // 直接写入 config.yaml 的 botname 字段，提示语实时读取即时生效
-    const cfg = new Y(CFG_PATH)
+    const cfg = new YamlHandler(CFG_PATH)
     cfg.set('botname', newBotName)
     e.reply(`机器人名字已成功修改为：${newBotName}\n（上/下班命令已即时生效，无需重启）`)
     return true

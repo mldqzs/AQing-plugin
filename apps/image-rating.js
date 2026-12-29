@@ -1,6 +1,6 @@
 import plugin from '../../../lib/plugins/plugin.js'
 import fs from 'node:fs'
-import Y from '../Yaml/y.js'
+import YamlHandler from '../utils/yaml.js'
 
 /*
  * 涩图打分
@@ -29,7 +29,7 @@ function ensureCfg() {
 ensureCfg()
 
 // 实时读取，锅巴/手动改动即时生效（无需重启）
-const getCfg = (key) => new Y(CFG_PATH).get(key)
+const getCfg = (key) => new YamlHandler(CFG_PATH).get(key)
 
 // key 是否仍是占位默认值
 const isPlaceholder = (v) => !v || /^你的/.test(String(v))

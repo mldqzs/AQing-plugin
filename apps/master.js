@@ -8,7 +8,7 @@
 import crypto from 'node:crypto'
 import plugin from '../../../lib/plugins/plugin.js'
 import puppeteer from '../../../lib/puppeteer/puppeteer.js'
-import Y from '../Yaml/y.js'
+import YamlHandler from '../utils/yaml.js'
 
 const _path = process.cwd().replace(/\\/g, '/')
 
@@ -53,8 +53,8 @@ export class MasterManager extends plugin {
 
   /* ───────────── 通用 ───────────── */
 
-  get otherCfg () { return new Y(OTHER_CFG) }
-  get pluginCfg () { return new Y(PLUGIN_CFG) }
+  get otherCfg () { return new YamlHandler(OTHER_CFG) }
+  get pluginCfg () { return new YamlHandler(PLUGIN_CFG) }
 
   isAbsMaster (user_id) {
     return hasId(this.pluginCfg, ABS_KEY, user_id)

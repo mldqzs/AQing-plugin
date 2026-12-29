@@ -8,7 +8,7 @@
  */
 import plugin from '../../../lib/plugins/plugin.js'
 import cfg from '../../../lib/config/config.js'
-import Y from '../Yaml/y.js'
+import YamlHandler from '../utils/yaml.js'
 
 const BM_PATH = './plugins/AQing-plugin/config/config/bm.yaml'
 const PLUGIN_CFG = './plugins/AQing-plugin/config/config/config.yaml'
@@ -68,7 +68,7 @@ export class Fakemessage extends plugin {
   /* ═════════════ 伪造消息 ═════════════ */
 
   async Fakemessage (e) {
-    const bm = new Y(BM_PATH)
+    const bm = new YamlHandler(BM_PATH)
 
     if (!e.isMaster && inList(bm, '黑名单', e.user_id)) {
       await e.reply([segment.at(e.user_id), ' 你已被禁止使用伪造消息功能'])
@@ -179,7 +179,7 @@ export class Fakemessage extends plugin {
     const botMasters = (cfg.master?.[e.self_id] || []).map(String)
     const isMaster = cfg.masterQQ.map(String).includes(qq) ||
       botMasters.includes(qq) ||
-      inList(new Y(PLUGIN_CFG), '绝对主人', qq)
+      inList(new YamlHandler(PLUGIN_CFG), '绝对主人', qq)
     if (!isMaster && !inList(bm, '白名单', qq)) return false
 
     await e.reply([segment.at(e.user_id), isMaster ? ' 不可以伪造主人哦！' : ' 不可以这样！'])
@@ -291,7 +291,7 @@ export class Fakemessage extends plugin {
     if (!raw) return e.reply('请 @ 对方或附带其 QQ 号')
     const id = Number(raw) || String(raw)
 
-    const bm = new Y(BM_PATH)
+    const bm = new YamlHandler(BM_PATH)
     const exists = inList(bm, key, id)
     if (action === 'add') {
       if (exists) return e.reply(`该用户已在${key}中`)
@@ -308,7 +308,7 @@ export class Fakemessage extends plugin {
       await e.reply('只有主人才能查看伪造名单哦')
       return false
     }
-    const list = new Y(BM_PATH).get(key) || []
+    const list = new YamlHandler(BM_PATH).get(key) || []
     return e.reply(list.length ? `${LIST_INFO[key].title}：\n${list.join('\n')}` : `${key}为空`)
   }
 }

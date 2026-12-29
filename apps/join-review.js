@@ -1,6 +1,6 @@
 import plugin from '../../../lib/plugins/plugin.js'
 import setting from '../utils/setting.js'
-import Y from '../Yaml/y.js'
+import YamlHandler from '../utils/yaml.js'
 
 const cfg = () => setting.getConfig('config') || {}
 const pending = new Map()
@@ -23,7 +23,7 @@ const setGroupEnabled = (group_id, on) => {
 
 const isAbsMaster = (user_id) => {
   try {
-    return !!new Y('./plugins/AQing-plugin/config/config/config.yaml').value('绝对主人', user_id)
+    return !!new YamlHandler('./plugins/AQing-plugin/config/config/config.yaml').value('绝对主人', user_id)
   } catch { return false }
 }
 
